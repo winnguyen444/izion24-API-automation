@@ -10,14 +10,30 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import static io.restassured.RestAssured.given;
 
-public class CancelPolicy {
-	String urlString = "https://api.uat2.izion24.com.vn";
+public class CancelPolicy {			
+	// SIT https://api.dev2.izion24.com.vn
+	// PREPROD https://api.preprod.izion24.com.vn
+	// UAT https://api.uat2.izion24.com.vn
+	//String urlString = "https://api.preprod.izion24.com.vn";
+	
+	Map<String, String> ENVS = Map.of(
+		"SIT", "https://api.dev2.izion24.com.vn",
+		"PREPROD", "https://api.preprod.izion24.com.vn",
+		"UAT", "https://api.uat2.izion24.com.vn"
+);
+	
+	String env = System.getProperty("env", "UAT").toUpperCase();
+	String urlString = ENVS.get(env);
 	String authTokenString;
 
 	// Danh sách proposalNumber cần hủy: thêm/bớt mã ở đây
 	@DataProvider(name = "proposalList")
 	public Object[][] proposalList() {
-		return new Object[][] { { "IZIPL0000004659" }, { "PFEMOTOR0000017414" } };
+		return new Object[][] { 
+			{"IZIPL0000005261"}, 
+//			{"IZIPL0000004754"},
+//			{""}
+		};
 	}
 
 	// Login 1 lần duy nhất trước khi chạy các test

@@ -3,12 +3,20 @@
 <suite name="Failed suite [Default suite]" guice-stage="DEVELOPMENT">
   <test thread-count="5" name="Default test(failed)">
     <classes>
-      <class name="demoApi.IZIon24CancelPolicy">
+      <class name="IZIon24API.CreateProductMotoBike">
         <methods>
-          <include name="cancelPolicy" invocation-numbers="0 1 2"/>
-          <include name="LoginGetToken"/>
+          <include name="loadProductByRule"/>
+          <include name="setup"/>
+          <include name="billGeneration"/>
+          <include name="submitReview"/>
+          <include name="submitPayment"/>
+          <include name="loginUser"/>
+          <include name="login_shouldReturnAccessToken"/>
+          <include name="submitIdentity"/>
+          <include name="journeyStart"/>
+          <include name="getPlanDetail"/>
         </methods>
-      </class> <!-- demoApi.IZIon24CancelPolicy -->
+      </class> <!-- IZIon24API.CreateProductMotoBike -->
     </classes>
   </test> <!-- Default test(failed) -->
 </suite> <!-- Failed suite [Default suite] -->
