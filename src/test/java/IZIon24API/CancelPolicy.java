@@ -22,7 +22,7 @@ public class CancelPolicy {
 		"UAT", "https://api.uat2.izion24.com.vn"
 );
 	
-	String env = System.getProperty("env", "UAT").toUpperCase();
+	String env = System.getProperty("env", "SIT").toUpperCase();
 	String urlString = ENVS.get(env);
 	String authTokenString;
 
@@ -30,7 +30,7 @@ public class CancelPolicy {
 	@DataProvider(name = "proposalList")
 	public Object[][] proposalList() {
 		return new Object[][] { 
-			{"IZIPL0000005261"}, 
+			{"IZIPL0000004988"}, 
 //			{"IZIPL0000004754"},
 //			{""}
 		};

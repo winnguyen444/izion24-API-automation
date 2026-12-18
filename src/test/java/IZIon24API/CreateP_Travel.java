@@ -21,9 +21,9 @@ import io.restassured.response.Response;
 import testApi.ApiHelper;
 import testApi.baseTest;
 
-public class CreateProductFHE extends baseTest {
-	
+public class CreateP_Travel extends baseTest {
 	ApiHelper apiHelper = new ApiHelper();
+	PaymentPolicy paymentPolicy = new PaymentPolicy();
 	
 	// ======================= BIẾN DÙNG CHUNG GIỮA CÁC STEP =======================
 		private static String EBTaccessToken; // set ở login_shouldReturnAccessToken
@@ -71,7 +71,7 @@ public class CreateProductFHE extends baseTest {
 			return EBTaccessToken;
 		}
 
-		@Test
+		@Test(enabled = false)
 		public void authGenerateOTP() {
 			Map<String, Object> body = new HashMap<>();
 			body.put("mobileNumber", phone);
@@ -125,11 +125,16 @@ public class CreateProductFHE extends baseTest {
 		@Test(dependsOnMethods = { "loginUser", "login_shouldReturnAccessToken" })
 		public void loadProductByRule() {
 			Map<String, Object> body = new HashMap<>();
-			body.put("productId", "");
-			body.put("ProductSubCategory", "1");
-			body.put("Gender", gender);
-			body.put("DOB", dateOfBirth);
-			body.put("ProductCategory", "1");
+			body.put("ProductSubCategory", "20");
+			body.put("ProductCategory", "5");
+			body.put("TravelType", req("TravelType"));
+			body.put("ReturnType", req("ReturnType"));
+			body.put("NumberOfTravellers", req("NumberOfTravellers"));
+			body.put("NumberOfAdults", req("NumberOfAdults"));
+			body.put("NumberOfChildren", req("NumberOfChildren"));
+			body.put("Destination", req("Destination"));
+			body.put("StartDate", req("StartDate"));
+			body.put("EndDate", req("EndDate"));
 
 			Response res = given()
 					.contentType(ContentType.JSON)
@@ -139,50 +144,74 @@ public class CreateProductFHE extends baseTest {
 					.body(body)
 					.log().ifValidationFails()
 				.when()
-					.post(baseUrl + "/api/v1/master/ebao/load-product-by-rule")
+					.post("https://sandbox-sg-gw.insuremo.com/fecredit/1.0/v1/loadTravelProductsList")
 				.then()
 					.log().ifValidationFails()
 					.statusCode(200)
 					.extract().response();
 
 			Assert.assertFalse(res.asString().isBlank(), "Response rỗng");
+			System.out.println(res);
 		}
 
 		@Test(dependsOnMethods = "loadProductByRule")
 		public void getPlanDetail() {
-			Response res = apiHelper.spec("SearchExtendedScreen")
-				.when()
-					.get(baseUrl + "/master/products/plan/" + productId + "/" + planId)
-				.then()
-					.log().ifValidationFails()
-					.statusCode(200)
-					.body("id", notNullValue())
-					.body("data.insurerKey", equalTo(carrierId))
-					.body("data.categoryCode", equalTo("2"))
-					.body("data.subCategoryCode", equalTo("12"))
-					.body("data.productCode", equalTo(productCode))
-					.body("data.productId", equalTo(productId))
-					.body("data.planId", equalTo(planId))
-//					.body("data.tenor", notNullValue())
-					.extract().response();
+			Map<String, Object> body = new LinkedHashMap<>();
+		    body.put("CarrierProductId", req("productid"));
+		    body.put("CarrierPlanId", req("planID"));
+		    body.put("CarrierId", req("carrierId"));
+		    body.put("ProductCategory", "5");
+		    body.put("ProductSubCategory", "20");
+		    body.put("IsDiscount", "N");
+		    body.put("Gender", "NA");
+		    body.put("TravelType", req("TravelType"));
+		    body.put("ReturnType", req("ReturnType"));
+		    body.put("NumberOfTravellers", req("NumberOfTravellers"));
+		    body.put("NoOfAdults", req("NumberOfAdults"));     // để rỗng đúng như JSON mẫu
+		    body.put("NoOfChildren", req("NumberOfChildren"));
+		    body.put("Destination", req("Destination"));
+		    body.put("StartDate", req("StartDate"));
+		    body.put("EndDate", req("EndDate"));
+		    body.put("LangId", "vi_VN"); 
 
-			// Cập nhật biến dùng chung từ response thực tế
-			planId = res.jsonPath().getString("data.planId");
-			productId = res.jsonPath().getString("data.productId");
-			insurerKey = res.jsonPath().getString("data.insurerKey");
 
+		    Response res = given()
+		            .contentType(ContentType.JSON)
+		            .accept(ACCEPT)
+		            .header("Authorization", "Bearer " + EBTaccessToken)
+		            .header("User-Agent", uaPrefix + "SearchExtendedScreen")
+		            .body(body)
+		            .log().ifValidationFails()
+		        .when()
+		            .post("https://sandbox-sg-gw.insuremo.com/fecredit/1.0/v1/loadTravelProductPlanDocument")
+		        .then()
+		            .log().ifValidationFails()
+		            .statusCode(200)
+		            .extract().response();
+
+		    Assert.assertFalse(res.asString().isBlank(), "Response rỗng");
+		    System.out.println(res.asString());
 		}
 
 		@Test(dependsOnMethods = {"loginUser","getPlanDetail"})
 		public void journeyStart() {
-			Map<String, Object> body = new HashMap<>();
-			body.put("carrierId", insurerKey);
-			body.put("planId", planId);
-			body.put("productId", productId);
-			body.put("carrierProductSubCategory", "12");
-			body.put("carrierProductCategory", "2");
-			
+			Map<String, Object> body = new LinkedHashMap<>();
+		    body.put("productId", req("productid"));
+		    body.put("planId", req("planID"));
+		    body.put("carrierId", req("carrierId"));
+		    body.put("carrierProductCategory", "5");
+		    body.put("carrierProductSubCategory", "20");
+		    body.put("travelType", req("TravelType"));
+		    body.put("tripType", req("ReturnType"));
+		    body.put("numberOfPeople", req("NumberOfTravellers"));
+		    body.put("numberOfAdults", req("NumberOfAdults"));     // để rỗng đúng như JSON mẫu
+		    body.put("numberOfChildren", req("NumberOfChildren"));
+		    body.put("destinationCountries", req("Destination"));
+		    body.put("departureDate", req("StartDate"));
+		    body.put("arrivalDate", req("EndDate"));
+		    body.put("returnOrOneWay", req("ReturnType"));
 
+			
 			Response res = apiHelper.authSpec("SearchExtendedScreen")
 					.body(body)
 				.when()
@@ -204,116 +233,66 @@ public class CreateProductFHE extends baseTest {
 		}
 
 		@Test(dependsOnMethods = "journeyStart")
-		public void submitRegistration() {
-			ApiHelper.reviewFields.forEach(f -> System.out.println("Màn 1: " + f.get("id")));
-			apiHelper.fillFromExcel("numberOfInsuredMember");
+		public void submitIdentity() {
+		    // ===== Chủ hợp đồng =====
+			for (String id : new String[] {"policyHolderPassportNumber", "policyHolderEmail"}) {
+		        apiHelper.fillFromExcel(id);
+		    }
 			
-		    Map<String, Object> body = new LinkedHashMap<>();
-		    body.put("processId", processId);
-		    body.put("fields", ApiHelper.reviewFields);
+		    // ===== Thành viên 0 (ẩn): lấy từ chủ hợp đồng =====
+		    copyPolicyHolderToMember0();
+		    
+		    // ===== Thành viên 1..n-1 (hiển thị): lấy từ Excel =====
+		    int numberOfInsured = Integer.parseInt(req("NumberOfTravellers"));
+		    String[] memberFields = {
+		        "insuredFullName_", "insuredMemberDob_", "insuredGender_",
+		        "insuredPassportNumber_", "insuredNationality_"
+		    };
+		    for (int i = 1; i < numberOfInsured; i++) {
+		        for (String prefix : memberFields) {
+		            apiHelper.fillFromExcel(prefix + i);
+		        }
+		    }
 
-		    Response res = apiHelper.authSpec("ReviewInformation")
+		    Response res = apiHelper.authSpec("IdentityVerification")
 		            .contentType("application/json; charset=UTF-8")
-		            .body(body)
+		            .body(Map.of("processId", processId, "fields", ApiHelper.reviewFields))
 		        .when()
 		            .post(baseUrl + "/journey/submit-field")
 		        .then()
 		            .log().ifValidationFails()
 		            .statusCode(200)
+		            .body("data.fields", notNullValue())
 		            .extract().response();
 
 		    ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
-		    Assert.assertNotNull(ApiHelper.reviewFields, "Không có data.fields, response: " + res.asString());
-
-		    ApiHelper.reviewFields.forEach(f -> System.out.println("Màn 2: " + f.get("id")));
 		}
 		
-		@Test(dependsOnMethods = "submitRegistration")
-		public void submitIdentity() {
-			apiHelper.fillIfEmpty("policyHolderNationalId",     () -> nationalId);
-			apiHelper.fillIfEmpty("policyHolderNidDateOfIssue", () -> ApiHelper.apiDate(nidDateOfIssue));
-			apiHelper.fillIfEmpty("policyHolderFullName",       () -> fullName);
-			apiHelper.fillIfEmpty("policyHolderDateOfBirth",    () -> ApiHelper.apiDate(dateOfBirth));
-			apiHelper.fillIfEmpty("policyHolderGender",         () -> ApiHelper.genderCode(gender));
-			apiHelper.fillIfEmpty("policyHolderProvince",       () -> req("provinceCode")); // vd: 01
-			apiHelper.fillIfEmpty("policyHolderWard",           () -> req("wardCode"));     // vd: 00004
-			apiHelper.fillIfEmpty("policyHolderAddress",        () -> address);
-			apiHelper.fillIfEmpty("policyHolderMobileNumber",   () -> phone);
-			
-			// Người 1
-			apiHelper.fillIfEmpty("policyHolderRelation_1", () -> req("insured1Relation"));   // 1=Bản thân, 2=Vợ/Chồng, 3=Con, 10=Cha/Mẹ
-			apiHelper.fillIfEmpty("insuredFullName_1",      () -> req("insured1FullName"));
-			apiHelper.fillIfEmpty("insuredMemberDob_1",     () -> ApiHelper.apiDate(req("insured1Dob")));
-			apiHelper.fillIfEmpty("insuredGender_1",        () -> ApiHelper.genderCode(req("insured1Gender")));
-			apiHelper.fillIfEmpty("insuredNationalId_1",    () -> req("insured1NationalId"));
+		/** Copy thông tin chủ hợp đồng sang thành viên 0 (field ẩn nhưng required). */
+		private void copyPolicyHolderToMember0() {
+		    Map<String, String> mapping = new LinkedHashMap<>();
+		    mapping.put("policyHolderFullName",       "policyHolderFullName");
+		    mapping.put("policyHolderDateOfBirth",      "policyHolderDateOfBirth");
+		    mapping.put("policyHolderGender",         "policyHolderGender");
+		    mapping.put("policyHolderPassportNumber", "policyHolderPassportNumber");
+		    mapping.put("policyHolderNationality",    "policyHolderNationality");
 
-			// Người 2
-			apiHelper.fillIfEmpty("policyHolderRelation_2", () -> req("insured2Relation"));
-			apiHelper.fillIfEmpty("insuredFullName_2",      () -> req("insured2FullName"));
-			apiHelper.fillIfEmpty("insuredMemberDob_2",     () -> ApiHelper.apiDate(req("insured2Dob")));
-			apiHelper.fillIfEmpty("insuredGender_2",        () -> ApiHelper.genderCode(req("insured2Gender")));
-			apiHelper.fillIfEmpty("insuredNationalId_2",    () -> req("insured2NationalId"));
-
-			// Người 3
-			apiHelper.fillIfEmpty("policyHolderRelation_3", () -> req("insured3Relation"));
-			apiHelper.fillIfEmpty("insuredFullName_3",      () -> req("insured3FullName"));
-			apiHelper.fillIfEmpty("insuredMemberDob_3",     () -> ApiHelper.apiDate(req("insured3Dob")));
-			apiHelper.fillIfEmpty("insuredGender_3",        () -> ApiHelper.genderCode(req("insured3Gender")));
-			apiHelper.fillIfEmpty("insuredNationalId_3",    () -> req("insured3NationalId"));
-
-			
-			Map<String, Object> body = new LinkedHashMap<>();
-			body.put("processId", processId);
-			body.put("fields", ApiHelper.reviewFields);
-
-			
-
-			Response res = apiHelper.authSpec("ReviewInformation")
-					.contentType("application/json; charset=UTF-8")
-					.body(body)
-				.when()
-					.post(baseUrl + "/journey/submit-field")
-				.then()
-					.log().ifValidationFails()
-					.statusCode(200)
-					.extract().response();
-			
-			// Cập nhật reviewFields sang màn hình SHE_Questionnaire
-			
-			ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
-			System.out.println(res);
+		    for (Map.Entry<String, String> e : mapping.entrySet()) {
+		        Object value = findField(e.getValue()).get("value");
+		        findField(e.getKey()).put("value", value);
+		    }
 		}
-			
+
+		@SuppressWarnings("unchecked")
+		private Map<String, Object> findField(String id) {
+		    for (Object f : ApiHelper.reviewFields) {
+		        Map<String, Object> field = (Map<String, Object>) f;
+		        if (id.equals(field.get("id"))) return field;
+		    }
+		    throw new AssertionError("Không tìm thấy field: " + id);
+		}
+
 		@Test(dependsOnMethods = "submitIdentity")
-		public void submitQuestionnaire() {
-			apiHelper.fillFromExcel("questionnaire1");
-			apiHelper.fillFromExcel("questionnaire2");
-			apiHelper.fillFromExcel("questionnaire3");
-			
-			
-			Map<String, Object> body = new LinkedHashMap<>();
-			body.put("processId", processId);
-			body.put("fields", ApiHelper.reviewFields);
-			
-			Response res = apiHelper.authSpec("SHE_Questionnaire")
-					.contentType("application/json; charset=UTF-8")
-					.body(body)
-				.when()
-					.post(baseUrl + "/journey/submit-field")
-				.then()
-					.log().ifValidationFails()
-					.statusCode(200)
-					.extract().response();
-			
-			// Cập nhật reviewFields sang màn hình SHE_Questionnaire
-			ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
-			ApiHelper.reviewFields.forEach(f -> System.out.println(
-							f.get("id") + " | value=" + f.get("value")
-							+ " | required=" + f.get("required")
-							+ " | options=" + f.get("options")));
-		}
-			
-		@Test(dependsOnMethods = "submitQuestionnaire")
 		public void submitReview() {
 			apiHelper.fillFromExcel("isInformationConfirmed");
 			apiHelper.fillFromExcel("isAgreeTNC");
@@ -323,13 +302,13 @@ public class CreateProductFHE extends baseTest {
 		    if (isGoodlife) {
 		    	apiHelper.fillFromExcel("agentCode");
 		    	apiHelper.fillFromExcel("agentSupervisorCode");
-		    } else if(isSingleHealth || isInpatient || isHospitalCash || isFamaliHealth) {
+		    } else if(isSingleHealth || isInpatient || isHospitalCash) {
 		    	apiHelper.fillFromExcel("isAgreeWithProductConsent");
 		    	apiHelper.fillFromExcel("isHospitalList");
-		    } else if(isMedicashCare) {
+		    } else if(isMedicashCare || isPersonalAccident) {
 		    	apiHelper.fillFromExcel("isAgreeWithProductConsent");
 			}
-			
+		    
 			Map<String, Object> body = new LinkedHashMap<>();
 			body.put("processId", processId);
 			body.put("fields", ApiHelper.reviewFields);
@@ -345,9 +324,12 @@ public class CreateProductFHE extends baseTest {
 					.statusCode(200)
 					.extract().response();
 			ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
-			Assert.assertNotNull(ApiHelper.reviewFields, "Không có data.fields, response: " + res.asString());		
+			Assert.assertNotNull(ApiHelper.reviewFields, "Không có data.fields, response: " + res.asString());	
+
 		}
-			
+		
+
+						
 		@Test(dependsOnMethods = "submitReview")
 		public void submitPayment() {
 			apiHelper.fillFromExcel("paymentMethod");
@@ -369,7 +351,7 @@ public class CreateProductFHE extends baseTest {
 			System.out.println(body);
 		}
 		
-		@Test(dependsOnMethods = "submitPayment")
+		@Test(dependsOnMethods = "submitPayment", enabled = false)
 		public void billGeneration() {
 			Map<String, Object> body = new HashMap<>();
 			body.put("proposalNo", processId);                 // proposalNo trùng processId (IZIPL...)
@@ -395,5 +377,15 @@ public class CreateProductFHE extends baseTest {
 			System.out.println("billId        = " + billId);
 			System.out.println("paymentAmount = " + paymentAmount);
 		}
-	
+		
+		@Test(dependsOnMethods = "billGeneration", enabled = false)
+		public void paymentBill() {			
+			paymentPolicy.LoginGetToken();			
+			JsonPath bill = paymentPolicy.getBill(billId);
+			Response confirm = paymentPolicy.payment(billId, bill);
+			
+			System.out.println("Thanh toán billId = " + billId);
+			System.out.println("Status: " + confirm.statusCode());
+			System.out.println("Body: " + confirm.asString());
+		}
 }

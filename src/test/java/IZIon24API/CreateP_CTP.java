@@ -21,9 +21,10 @@ import io.restassured.response.Response;
 import testApi.ApiHelper;
 import testApi.baseTest;
 
-public class CreateProductMotoBike extends baseTest {
+public class CreateP_CTP extends baseTest {
 	
 	ApiHelper apiHelper = new ApiHelper();
+	PaymentPolicy paymentPolicy = new PaymentPolicy();
 	
 	// ======================= BIẾN DÙNG CHUNG GIỮA CÁC STEP =======================
 		private static String EBTaccessToken; // set ở login_shouldReturnAccessToken
@@ -71,7 +72,7 @@ public class CreateProductMotoBike extends baseTest {
 			return EBTaccessToken;
 		}
 
-		@Test
+		@Test(enabled = false)
 		public void authGenerateOTP() {
 			Map<String, Object> body = new HashMap<>();
 			body.put("mobileNumber", phone);
@@ -315,6 +316,17 @@ public class CreateProductMotoBike extends baseTest {
 			System.out.println("processId     = " + processId);
 			System.out.println("billId        = " + billId);
 			System.out.println("paymentAmount = " + paymentAmount);
+		}
+		
+		@Test(dependsOnMethods = "billGeneration", enabled = false)
+		public void paymentBill() {			
+			paymentPolicy.LoginGetToken();			
+			JsonPath bill = paymentPolicy.getBill(billId);
+			Response confirm = paymentPolicy.payment(billId, bill);
+			
+			System.out.println("Thanh toán billId = " + billId);
+			System.out.println("Status: " + confirm.statusCode());
+			System.out.println("Body: " + confirm.asString());
 		}
 	
 }

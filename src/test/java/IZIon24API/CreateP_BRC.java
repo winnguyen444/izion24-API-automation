@@ -7,19 +7,23 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
 import org.testng.Assert;
 import org.testng.annotations.Test;
+
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import testApi.ApiHelper;
 import testApi.baseTest;
 
-public class CreateProductSHE extends baseTest  {
+public class CreateP_BRC extends baseTest {
 	ApiHelper apiHelper = new ApiHelper();
+	PaymentPolicy paymentPolicy = new PaymentPolicy();
 	
 	// ======================= BIẾN DÙNG CHUNG GIỮA CÁC STEP =======================
 	private static String EBTaccessToken; // set ở login_shouldReturnAccessToken
@@ -67,7 +71,7 @@ public class CreateProductSHE extends baseTest  {
 		return EBTaccessToken;
 	}
 
-	@Test
+	@Test(enabled = false)
 	public void authGenerateOTP() {
 		Map<String, Object> body = new HashMap<>();
 		body.put("mobileNumber", phone);
@@ -122,7 +126,7 @@ public class CreateProductSHE extends baseTest  {
 	public void loadProductByRule() {
 		Map<String, Object> body = new HashMap<>();
 		body.put("productId", "");
-		body.put("ProductSubCategory", "1");
+		body.put("ProductSubCategory", "2");
 		body.put("Gender", gender);
 		body.put("DOB", dateOfBirth);
 		body.put("ProductCategory", "1");
@@ -155,7 +159,7 @@ public class CreateProductSHE extends baseTest  {
 				.body("id", notNullValue())
 				.body("data.insurerKey", equalTo(carrierId))
 				.body("data.categoryCode", equalTo("1"))
-				.body("data.subCategoryCode", equalTo("1"))
+				.body("data.subCategoryCode", equalTo("2"))
 				.body("data.productCode", equalTo(productCode))
 				.body("data.productId", equalTo(productId))
 				.body("data.planId", equalTo(planId))
@@ -176,8 +180,10 @@ public class CreateProductSHE extends baseTest  {
 		body.put("carrierId", insurerKey);
 		body.put("planId", planId);
 		body.put("productId", productId);
-		body.put("carrierProductSubCategory", "1");
+		body.put("carrierProductSubCategory", "2");
 		body.put("carrierProductCategory", "1");
+		body.put("gender", gender);
+		body.put("dateOfBirth", dateOfBirth);
 
 		Response res = apiHelper.authSpec("SearchExtendedScreen")
 				.body(body)
@@ -204,7 +210,7 @@ public class CreateProductSHE extends baseTest  {
 	    boolean found = false;
 	    for (Map<String, Object> field : ApiHelper.reviewFields) {
 	        if ("policyHolderRelation".equals(field.get("id"))) {
-	            field.put("value", "1"); // String, trùng với options[].id
+	            field.put("value", "2"); // String, trùng với options[].id
 	            found = true;
 	            break;
 	        }
@@ -244,7 +250,7 @@ public class CreateProductSHE extends baseTest  {
 		apiHelper.fillIfEmpty("policyHolderProvince",       () -> req("provinceCode")); // vd: 01
 		apiHelper.fillIfEmpty("policyHolderWard",           () -> req("wardCode"));     // vd: 00004
 		apiHelper.fillIfEmpty("policyHolderAddress",        () -> address);
-		apiHelper.fillIfEmpty("policyHolderMobileNumber",   () -> phone);
+		apiHelper.fillIfEmpty("policyHolderMobileNumber",   () -> req("policyHolderMobileNumber"));
 
 		
 		Map<String, Object> body = new LinkedHashMap<>();
@@ -266,12 +272,48 @@ public class CreateProductSHE extends baseTest  {
 		// Cập nhật reviewFields sang màn hình SHE_Questionnaire
 		ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
 	}
+	
+	
+	@Test(dependsOnMethods = "submitIdentity")
+	public void journeyVerifyOTP() {
+	    // 1. Gửi OTP
+	    Map<String, Object> genBody = new HashMap<>();
+	    genBody.put("mobileNumber", req("policyHolderMobileNumber"));
+	    genBody.put("proposalNo", processId);
+	    genBody.put("voiceProvider", "sms");
+	    genBody.put("isOtpResend", false);
+	    postOTP("/journey/generate-otp", genBody);
+
+	    // 2. Xác thực OTP
+	    Map<String, Object> validateBody = new HashMap<>();
+	    validateBody.put("mobileNumber", req("policyHolderMobileNumber"));
+	    validateBody.put("proposalNo", processId);
+	    validateBody.put("otpCode", "111111");
+	    validateBody.put("journeyType", "PURCHASING");
+	    postOTP("/journey/validate-otp", validateBody);
+	}
+
+	private void postOTP(String path, Map<String, Object> body) {
+	    apiHelper.authSpec("IdentityVerification")
+	            .contentType("application/json; charset=UTF-8")
+	            .body(body)
+	        .when()
+	            .post(baseUrl + path)
+	        .then()
+	            .log().ifValidationFails()
+	            .statusCode(200)
+	            .body("data.success", equalTo(true));
+	}
+	
+	
 		
 	@Test(dependsOnMethods = "submitIdentity")
 	public void submitQuestionnaire() {
 		apiHelper.fillFromExcel("questionnaire1");
 		apiHelper.fillFromExcel("questionnaire2");
 		apiHelper.fillFromExcel("questionnaire3");
+		apiHelper.fillFromExcel("questionnaire4");
+		apiHelper.fillFromExcel("questionnaire5");
 		
 		
 		Map<String, Object> body = new LinkedHashMap<>();
@@ -295,13 +337,13 @@ public class CreateProductSHE extends baseTest  {
 						+ " | required=" + f.get("required")
 						+ " | options=" + f.get("options")));
 	}
+	
 		
 	@Test(dependsOnMethods = "submitQuestionnaire")
 	public void submitReview() {
 		apiHelper.fillFromExcel("isInformationConfirmed");
 		apiHelper.fillFromExcel("isAgreeTNC");
-		
-		
+			
 	    // Field riêng theo từng luồng
 	    if (isGoodlife) {
 	    	apiHelper.fillFromExcel("agentCode");
@@ -377,5 +419,18 @@ public class CreateProductSHE extends baseTest  {
 		System.out.println("processId     = " + processId);
 		System.out.println("billId        = " + billId);
 		System.out.println("paymentAmount = " + paymentAmount);
+	}
+	
+	@Test(dependsOnMethods = "billGeneration", enabled = false)
+	public void paymentBill() {
+		
+		paymentPolicy.LoginGetToken();
+		
+		JsonPath bill = paymentPolicy.getBill(billId);
+		Response confirm = paymentPolicy.payment(billId, bill);
+		
+		System.out.println("Thanh toán billId = " + billId);
+		System.out.println("Status: " + confirm.statusCode());
+		System.out.println("Body: " + confirm.asString());
 	}
 }

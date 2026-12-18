@@ -46,7 +46,6 @@ public class PaymentPolicy {
 		String tokenString =  res.jsonPath().getString("data.accessToken");
 		Assert.assertNotNull(tokenString, "Không lấy được token, response: " + res.asString());
 		authTokenString = "Bearer " + tokenString;		
-//		System.out.println(authTokenString);
 	}
 		
 	// Danh sách billId cần thanh toán - thêm/bớt tại đây
@@ -54,9 +53,9 @@ public class PaymentPolicy {
 	@DataProvider(name = "billIds")
 	public Object[][] billIds() {
 		return new Object[][] {
-			{ "UAT04250695" },
+//			{ "STG20252645" },
 //			{ "UAT04250436" },
-//			{ "STG20252532" }
+			{ "UAT04250828" }
 		};
 	}
 	
@@ -86,7 +85,7 @@ public class PaymentPolicy {
 		confirmBody.put("transactionId", bill.getString("id"));
 		confirmBody.put("paidAmount", bill.getString("data.billInfo.cashAmount"));
 //		confirmBody.put("paymentDate", bill.getString("data.billInfo.orderDate"));
-		confirmBody.put("paymentDate", "2025-12-15T04:30:00.000000Z");
+		confirmBody.put("paymentDate", "2025-12-30T04:30:00.000000Z");
 		
 	    return given()
 	            .header("Authorization", authTokenString)

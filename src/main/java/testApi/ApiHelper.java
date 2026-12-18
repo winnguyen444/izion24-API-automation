@@ -2,6 +2,7 @@ package testApi;
 
 import static io.restassured.RestAssured.given;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -81,5 +82,20 @@ public class ApiHelper extends baseTest  {
 			String value = req(fieldId).trim();
 			Object oldValue = field.put("value", value);
 			System.out.println(fieldId + ": " + oldValue + " -> " + value);
+		}
+		
+		/** Các câu questionnaire không được là Y, nếu có thì fail test. */
+		public void validateQuestionnaire(String... fieldIds) {
+			List<String> invalid = new ArrayList<>();
+
+			for (String fieldId : fieldIds) {
+				if ("Y".equalsIgnoreCase(req(fieldId).trim())) {
+					invalid.add(fieldId);
+				}
+			}
+
+			if (!invalid.isEmpty()) {
+				Assert.fail("questionnaire must required N (đang là Y: " + String.join(", ", invalid) + ")");
+			}
 		}
 }

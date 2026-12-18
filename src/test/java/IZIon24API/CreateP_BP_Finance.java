@@ -1,5 +1,6 @@
 package IZIon24API;
 
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.equalTo;
@@ -21,8 +22,9 @@ import io.restassured.response.Response;
 import testApi.ApiHelper;
 import testApi.baseTest;
 
-public class CreateProductHHE extends baseTest {
+public class CreateP_BP_Finance extends baseTest {
 	ApiHelper apiHelper = new ApiHelper();
+	PaymentPolicy paymentPolicy = new PaymentPolicy();
 	
 	// ======================= BIẾN DÙNG CHUNG GIỮA CÁC STEP =======================
 		private static String EBTaccessToken; // set ở login_shouldReturnAccessToken
@@ -70,7 +72,7 @@ public class CreateProductHHE extends baseTest {
 			return EBTaccessToken;
 		}
 
-		@Test
+		@Test(enabled = false)
 		public void authGenerateOTP() {
 			Map<String, Object> body = new HashMap<>();
 			body.put("mobileNumber", phone);
@@ -124,9 +126,9 @@ public class CreateProductHHE extends baseTest {
 		@Test(dependsOnMethods = { "loginUser", "login_shouldReturnAccessToken" })
 		public void loadProductByRule() {
 			Map<String, Object> body = new HashMap<>();
-			body.put("ProductSubCategory", "27");
-			body.put("NoOfMembers", req("NoOfMembers"));
-			body.put("ProductCategory", "3");
+			body.put("ProductSubCategory", "30");
+			body.put("EMIOption", "4");
+			body.put("ProductCategory", "11");
 
 			Response res = given()
 					.contentType(ContentType.JSON)
@@ -156,8 +158,8 @@ public class CreateProductHHE extends baseTest {
 					.statusCode(200)
 					.body("id", notNullValue())
 					.body("data.insurerKey", equalTo(carrierId))
-					.body("data.categoryCode", equalTo("2"))
-					.body("data.subCategoryCode", equalTo("5"))
+					.body("data.categoryCode", equalTo("11"))
+					.body("data.subCategoryCode", equalTo("30"))
 					.body("data.productCode", equalTo(productCode))
 					.body("data.productId", equalTo(productId))
 					.body("data.planId", equalTo(planId))
@@ -176,9 +178,12 @@ public class CreateProductHHE extends baseTest {
 			body.put("carrierId", insurerKey);
 			body.put("planId", planId);
 			body.put("productId", productId);
-			body.put("carrierProductSubCategory", "5");
-			body.put("carrierProductCategory", "2");
+			body.put("carrierProductSubCategory", "30");
+			body.put("carrierProductCategory", "11");
 			body.put("GroupSize", "1");
+			body.put("emiOption", "4");
+			body.put("insuredPeriod", "1");
+			body.put("creditCompany", "FECREDIT");
 			
 			Response res = apiHelper.authSpec("SearchExtendedScreen")
 					.body(body)
@@ -200,45 +205,64 @@ public class CreateProductHHE extends baseTest {
 			System.out.println("processID: " + processId);
 		}
 
+		
 		@Test(dependsOnMethods = "journeyStart")
 		public void submitIdentity() {
-		    String chassisNumber = req("chassisNumber");
-		    boolean hasChassis = chassisNumber != null && !chassisNumber.isBlank();
+			apiHelper.fillIfEmpty("policyHolderNationalId",     () -> nationalId);
+			apiHelper.fillIfEmpty("policyHolderNidDateOfIssue", () -> ApiHelper.apiDate(nidDateOfIssue));
+			apiHelper.fillIfEmpty("policyHolderFullName",       () -> fullName);
+			apiHelper.fillIfEmpty("policyHolderDateOfBirth",    () -> ApiHelper.apiDate(dateOfBirth));
+			apiHelper.fillIfEmpty("policyHolderGender",         () -> ApiHelper.genderCode(gender));
+			apiHelper.fillIfEmpty("policyHolderProvince",       () -> req("provinceCode")); // vd: 01
+			apiHelper.fillIfEmpty("policyHolderWard",           () -> req("wardCode"));     // vd: 00004
+			apiHelper.fillIfEmpty("policyHolderAddress",        () -> address);
+			apiHelper.fillIfEmpty("policyHolderMobileNumber",   () -> req("policyHolderMobileNumber"));
 
-		    for (Map<String, Object> f : ApiHelper.reviewFields) {
-		        String id = String.valueOf(f.get("id"));
+			
+			Map<String, Object> body = new LinkedHashMap<>();
+			body.put("processId", processId);
+			body.put("fields", ApiHelper.reviewFields);
 
-		        switch (id) {
-		            case "duration"         -> f.put("value", req("duration"));
-		            case "riders"           -> f.put("value", req("riders")); // mua thêm BH người ngồi trên xe
-		            case "inputManual"      -> f.put("value", "plateNumberButton");
-		            case "mrcOwnerFullName" -> f.put("value", fullName);
-		            case "mrcPlateNumber"   -> f.put("value", req("plateNumber"));
-		            case "mrcChassisNumber" -> f.put("value", chassisNumber);
-		            case "mrcEngineNumber"  -> {
-		                if (!hasChassis) f.put("value", req("engineNumber"));
-		            }
-		            default -> { }
-		        }
-		    }
+			System.out.println(body);
 
-		    Map<String, Object> body = new LinkedHashMap<>();
+			Response res = apiHelper.authSpec("ReviewInformation")
+					.contentType("application/json; charset=UTF-8")
+					.body(body)
+				.when()
+					.post(baseUrl + "/journey/submit-field")
+				.then()
+					.log().ifValidationFails()
+					.statusCode(200)
+					.extract().response();
+			
+			// Cập nhật reviewFields sang màn hình SHE_Questionnaire
+			ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
+		}
+		
+		@Test(dependsOnMethods = "journeyStart")
+		public void UnderWriting() {
+			apiHelper.fillFromExcel("householdProvince");
+		    apiHelper.fillFromExcel("householdWard");
+		    apiHelper.fillFromExcel("householdAddress");
+		    
+		    Map<String, Object> body = new HashMap<>();
 		    body.put("processId", processId);
 		    body.put("fields", ApiHelper.reviewFields);
 
-		    Response res = apiHelper.authSpec("IdentityVerification")
-		            .contentType("application/json; charset=UTF-8")
+		    Response res = apiHelper.authSpec("CoveredLocation")
 		            .body(body)
 		        .when()
 		            .post(baseUrl + "/journey/submit-field")
 		        .then()
 		            .log().ifValidationFails()
 		            .statusCode(200)
-		            .body("data.currentStage", equalTo("CTP_Review"))
+		            .body("id", notNullValue())
+		            .body("data.processId", equalTo(processId))
+		            .body("data.previousStage", equalTo("HHE_CoveredLocation"))
 		            .extract().response();
 
-		    ApiHelper.reviewFields = res.jsonPath().getList("data.fields");
-		    Assert.assertNotNull(ApiHelper.reviewFields, res.asString());
+		    JsonPath json = res.jsonPath();
+		    ApiHelper.reviewFields = json.getList("data.fields");
 		}
 
 		@Test(dependsOnMethods = "submitIdentity")
@@ -312,5 +336,17 @@ public class CreateProductHHE extends baseTest {
 			System.out.println("processId     = " + processId);
 			System.out.println("billId        = " + billId);
 			System.out.println("paymentAmount = " + paymentAmount);
+		}
+		
+		
+		@Test(dependsOnMethods = "billGeneration")
+		public void paymentBill() {			
+			paymentPolicy.LoginGetToken();			
+			JsonPath bill = paymentPolicy.getBill(billId);
+			Response confirm = paymentPolicy.payment(billId, bill);
+			
+			System.out.println("Thanh toán billId = " + billId);
+			System.out.println("Status: " + confirm.statusCode());
+			System.out.println("Body: " + confirm.asString());
 		}
 }

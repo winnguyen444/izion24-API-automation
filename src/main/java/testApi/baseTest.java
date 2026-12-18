@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
+
 import io.restassured.RestAssured;
 
 
@@ -79,6 +81,7 @@ public abstract class baseTest {
 	protected String nationalId;
 	protected String nidDateOfIssue;
 	protected String address;
+	protected String policyHolderMobileNumber;
 
 	// cờ theo sản phẩm (sheet)
 	protected boolean isGoodlife;
@@ -89,6 +92,13 @@ public abstract class baseTest {
 	protected boolean isFamaliHealth;
 	protected boolean isMotobike;
 	protected boolean isHousehold;
+	protected boolean isPersonalAccident;
+	protected boolean isBreastCancerInsurance;
+	protected boolean isTravel;
+	protected boolean isFamaliAccident;
+	protected boolean isMotorcyclePhysical;
+	
+	
 
 	// ======================= ĐỌC EXCEL (Apache POI) =======================
 	private static final DataFormatter FORMATTER = new DataFormatter();
@@ -205,8 +215,8 @@ public abstract class baseTest {
 		// HHE = HouseholdE
 		RestAssured.baseURI = WEBSITE_URL;
 		String excelPath = cfg("excel", "dataExcel/info.xlsx");
-		String sheet = cfg("sheet", "Motobike").trim(); 
-
+		String sheet = cfg("sheet", "SingleHealth").trim(); 		
+		
 		// SHE
 		isGoodlife = "Goodlife".equalsIgnoreCase(sheet);
 		isSingleHealth = "SingleHealth".equalsIgnoreCase(sheet);
@@ -214,17 +224,29 @@ public abstract class baseTest {
 		isMedicashCare = "MedicashCare".equalsIgnoreCase(sheet);
 		isHospitalCash = "HospitalCash".equalsIgnoreCase(sheet);
 		
+		//FAC_2026
+		isFamaliAccident = "FamaliAccident".equalsIgnoreCase(sheet);
+		
 		//FHE
 		isFamaliHealth = "FamaliHealth".equalsIgnoreCase(sheet);
 		
 		//FEMOTOR
 		isMotobike = "Motobike".equalsIgnoreCase(sheet);
+		isMotorcyclePhysical = "MotorcyclePhysical".equalsIgnoreCase(sheet);
 		
 		//HHE
 		isHousehold = "HouseholdE".equalsIgnoreCase(sheet);
 		
-
-		int rowIndex = Integer.parseInt(cfg("excelRow", "1")); // chọn dòng dữ liệu trong Excel
+		//PAC
+		isPersonalAccident = "PersonalAccident".equalsIgnoreCase(sheet);
+		
+		//BRC
+		isBreastCancerInsurance = "BreastCancerInsurance".equalsIgnoreCase(sheet);
+		
+		//FETRAVEL
+		isTravel = "Travel".equalsIgnoreCase(sheet);
+	
+		int rowIndex = Integer.parseInt(cfg("excelRow", "2")); // chọn dòng dữ liệu trong Excel
 
 		List<Map<String, String>> rows = readExcel(excelPath, sheet);
 
@@ -253,7 +275,8 @@ public abstract class baseTest {
 		// --- Thiết bị / token / secret / tài khoản eBao ---
 		secretKey      = req("secretKey");
 		deviceId       = req("deviceId");
-		appCheckToken  = req("appCheckToken");
+		String env     = req("env").trim().toUpperCase();
+		appCheckToken  = req("appCheckToken" + env);
 		deviceToken    = req("deviceToken");
 		ebaoUser       = req("ebaoUser");
 		ebaoPass       = req("ebaoPass");
@@ -264,4 +287,6 @@ public abstract class baseTest {
 		System.out.println("Excel row " + rowIndex + " (" + excelPath + "): fullName=" + fullName
 				+ ", phone=" + phone + ", productId=" + productId + ", planId=" + planId);
 	}
+	
+
 }

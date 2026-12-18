@@ -2,27 +2,27 @@
 <testng-results ignored="0" total="1" passed="1" failed="0" skipped="0">
   <reporter-output>
   </reporter-output>
-  <suite started-at="2026-12-04T14:15:17 ICT" name="Default suite" finished-at="2026-12-04T14:15:22 ICT" duration-ms="4152">
+  <suite started-at="2026-12-18T10:52:39 ICT" name="Default suite" finished-at="2026-12-18T10:52:47 ICT" duration-ms="8298">
     <groups>
     </groups>
-    <test started-at="2026-12-04T14:15:17 ICT" name="Default test" finished-at="2026-12-04T14:15:22 ICT" duration-ms="4152">
-      <class name="IZIon24API.PaymentPolicy">
-        <test-method is-config="true" signature="LoginGetToken()[pri:0, instance:IZIon24API.PaymentPolicy@58ea606c]" started-at="2026-12-04T14:15:17 ICT" name="LoginGetToken" finished-at="2026-12-04T14:15:20 ICT" duration-ms="2247" status="PASS">
+    <test started-at="2026-12-18T10:52:39 ICT" name="Default test" finished-at="2026-12-18T10:52:47 ICT" duration-ms="8298">
+      <class name="IZIon24API.CancelPolicy">
+        <test-method is-config="true" signature="LoginGetToken()[pri:0, instance:IZIon24API.CancelPolicy@1757cd72]" started-at="2026-12-18T10:52:39 ICT" name="LoginGetToken" finished-at="2026-12-18T10:52:44 ICT" duration-ms="4660" status="PASS">
           <reporter-output>
           </reporter-output>
         </test-method> <!-- LoginGetToken -->
-        <test-method signature="getBillAndPayment(java.lang.String)[pri:0, instance:IZIon24API.PaymentPolicy@58ea606c]" started-at="2026-12-04T14:15:20 ICT" name="getBillAndPayment" data-provider="billIds" finished-at="2026-12-04T14:15:22 ICT" duration-ms="1874" status="PASS">
+        <test-method signature="cancelPolicy(java.lang.String)[pri:0, instance:IZIon24API.CancelPolicy@1757cd72]" started-at="2026-12-18T10:52:44 ICT" name="cancelPolicy" data-provider="proposalList" finished-at="2026-12-18T10:52:47 ICT" duration-ms="3583" status="PASS">
           <params>
             <param index="0">
               <value>
-                <![CDATA[UAT04250695]]>
+                <![CDATA[IZIPL0000004988]]>
               </value>
             </param>
           </params>
           <reporter-output>
           </reporter-output>
-        </test-method> <!-- getBillAndPayment -->
-      </class> <!-- IZIon24API.PaymentPolicy -->
+        </test-method> <!-- cancelPolicy -->
+      </class> <!-- IZIon24API.CancelPolicy -->
     </test> <!-- Default test -->
   </suite> <!-- Default suite -->
 </testng-results>
